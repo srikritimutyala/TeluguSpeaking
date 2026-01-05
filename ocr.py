@@ -14,12 +14,11 @@ if img is None:
 #turns image i put into grayscale
 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 text = pytesseract.image_to_string(gray, lang="tel")
-
+text = "నేను పాఠశాలకు వెళ్తున్నాను."
 print("Extracted Telugu Text:")
 print(text)
 
 text = text.replace("\n", " ")  # remove newlines
-text = "నా పేరు శ్రీకృతి మరియు నేను అన్నం తింటున్నాను"
 #library that cinverts text to speech
 tts = gTTS(text=text, lang='te')
 audio_file = "telugu_audio.mp3"
@@ -39,12 +38,13 @@ except Exception as e:
 import sounddevice as sd
 from scipy.io.wavfile import write
 
-duration = 20 # user has 5 seconds to speak
+duration = 10 # user has 5 seconds to speak
 fs = 44100    # sample rate for good quality audio
 
 print("Recording  5 seconds. talk...")
 recording = sd.rec(int(duration * fs), samplerate=fs, channels=1)
 sd.wait()  # wait until recording is done
+print("Recording completed.")
 
 #add some extra silence at the end and begining to help the computer process the aufdio better
 import numpy as np
@@ -77,12 +77,47 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
+# def normalize_telugu(text):
+#     # Remove punctuation but keep spaces
+#     text = re.sub(r'[.,!?]', '', text)
+#     text = re.sub(r'\s+', ' ', text)  # normalize multiple spaces to single space
+#     text = unicodedata.normalize('NFC', text)
+#     return text.strip()
+
+# # Normalize both texts
+# expected_text_norm = normalize_telugu(text)
+# user_text_norm = normalize_telugu(user_text)
+
+# # Split into words
+# expected_words = expected_text_norm.split()
+# user_words = user_text_norm.split()
+
+# # SequenceMatcher for forgiving word-level comparison
+# sm = SequenceMatcher(None, expected_words, user_words)
+# accuracy = sm.ratio() * 100
+
+# print(f"Pronunciation accuracy: {accuracy:.1f}%")
+
+
+import re
+import unicodedata
+from difflib import SequenceMatcher
+import regex
+from Levenshtein import ratio
+
+
+
 def normalize_telugu(text):
     # Remove punctuation but keep spaces
     text = re.sub(r'[.,!?]', '', text)
     text = re.sub(r'\s+', ' ', text)  # normalize multiple spaces to single space
     text = unicodedata.normalize('NFC', text)
     return text.strip()
+
+
+#this combines the gunintha and the base letter into 1 to get a more accurate comparison
+def graphemes(word):
+    return regex.findall(r'\X', word)
 
 # Normalize both texts
 expected_text_norm = normalize_telugu(text)
@@ -94,6 +129,7 @@ user_words = user_text_norm.split()
 
 # SequenceMatcher for forgiving word-level comparison
 sm = SequenceMatcher(None, expected_words, user_words)
-accuracy = sm.ratio() * 100
+accuracy = ratio("".join(graphemes(expected_text_norm)), "".join(graphemes(user_text_norm))) * 100
+
 
 print(f"Pronunciation accuracy: {accuracy:.1f}%")
